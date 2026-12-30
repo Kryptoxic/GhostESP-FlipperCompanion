@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Reduced RAM use by compiling out info and debug logs; set `GHOST_ESP_DEBUG` in `src/app_log.h` to restore them.
+- Evil Portal HTML is streamed from the SD card, so page size is no longer limited by free RAM.
+
 ## v1.9.1
 
 - Stripped terminal color/control codes from text and logs.

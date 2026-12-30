@@ -12,6 +12,7 @@
 #include "settings_storage.h"
 #include "utils.h"
 #include "callbacks.h"
+#include "app_log.h"
 
 #define MAX_FILENAME_LEN 256
 #define MAX_PATH_LEN     512

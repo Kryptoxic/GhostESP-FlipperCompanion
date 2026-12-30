@@ -24,6 +24,7 @@
 #include "confirmation_view.h"
 #include "utils.h"
 #include "app_state.h"
+#include "app_log.h"
 
 // Include the header where settings_custom_event_callback is declared
 
@@ -420,6 +421,13 @@ int32_t ghost_esp_app(void* p) {
 cleanup:
     // ---- Start Cleanup Sequence ----
     FURI_LOG_I("Ghost_ESP", "Starting cleanup sequence...");
+#if GHOST_ESP_DEBUG
+    FURI_LOG_I(
+        "Memory",
+        "Main stack never used: %lu bytes; lowest free heap since boot: %zu",
+        furi_thread_get_stack_space(furi_thread_get_current_id()),
+        memmgr_get_minimum_free_heap());
+#endif
 
     // Send stop commands if enabled
     if(state && state->settings.stop_on_back_index) {

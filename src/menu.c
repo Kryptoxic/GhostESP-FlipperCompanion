@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <storage/storage.h>
 #include <dialogs/dialogs.h>
+#include "app_log.h"
 
 struct View {
     ViewDrawCallback draw_callback;
@@ -3546,41 +3547,9 @@ static void ir_send_button_from_file(AppState* state, uint32_t button_index) {
     furi_record_close(RECORD_STORAGE);
 }
 
-static void send_evil_portal_html(AppState* state) {
-    uint8_t* the_html = NULL;
-    size_t html_size = 0;
-
-    if(ghost_esp_ep_read_html_file(state, &the_html, &html_size)) {
-        if(the_html != NULL) {
-            // Send the command first
-            const char* command_str = "evilportal -c sethtmlstr\n";
-            uart_send(state->uart_context, (const uint8_t*)command_str, strlen(command_str));
-
-            // Begin HTML block. The trailing newline puts the marker on its
-            // own line so the ESP starts capturing before the first HTML byte.
-            const char* html_begin_marker = "[HTML/BEGIN]";
-            uart_send(state->uart_context, (const uint8_t*)html_begin_marker, 12);
-            uart_send(state->uart_context, (const uint8_t*)"\n", 1);
-
-            // Send HTML content
-            uart_send(state->uart_context, the_html, html_size);
-
-            // End HTML block
-            const char* html_close_marker = "[HTML/CLOSE]";
-            uart_send(state->uart_context, (const uint8_t*)html_close_marker, 12);
-            uart_send(state->uart_context, (const uint8_t*)"\n", 1);
-
-            free(the_html);
-        }
-    } else {
-        // Only free if read failed but buffer was allocated (unlikely but safe)
-        if(the_html) free(the_html);
-    }
-}
-
 static void execute_menu_command(AppState* state, const MenuCommand* command) {
     if(strcmp(command->command, "set_evil_portal_html") == 0) {
-        send_evil_portal_html(state);
+        ghost_esp_ep_send_html_file(state);
         return;
     }
     if(strcmp(command->command, "send_ir_file") == 0) {

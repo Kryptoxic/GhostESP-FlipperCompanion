@@ -3,6 +3,7 @@
 #include <storage/storage.h>
 #include <furi_hal.h>
 #include <toolbox/path.h> // For EXT_PATH
+#include "app_log.h"
 
 // Structure to hold confirmation dialog data
 typedef struct {
