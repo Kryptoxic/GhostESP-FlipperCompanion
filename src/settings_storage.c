@@ -1,6 +1,7 @@
 #include "settings_storage.h"
 #include <furi.h> // for logging
 #include "uart_storage.h"
+#include "app_log.h"
 static Storage* storage = NULL;
 
 // Forward declarations of static functions

@@ -1,4 +1,5 @@
 #include "ghost_esp_ep.h"
+#include "uart_utils.h"
 #include <dialogs/dialogs.h>
 #include <gui/gui.h>
 #include <gui/view_dispatcher.h>
@@ -12,13 +13,16 @@
 #include <toolbox/path.h>
 
 #define GHOST_APP_FOLDER_HTML  "/ext/apps_data/ghost/html"
+#define GHOST_HTML_CHUNK_SIZE  512
 #define GHOST_IR_FOLDER        "/ext/infrared"
 #define GHOST_IR_MAX_FILE_SIZE (8 * 1024)
 
-bool ghost_esp_ep_read_html_file(AppState* app, uint8_t** the_html, size_t* html_size) {
-    // Initialize output parameters to safe defaults
-    *the_html = NULL;
-    *html_size = 0;
+static void ghost_esp_ep_send_str(UartContext* uart, const char* str) {
+    uart_send(uart, (const uint8_t*)str, strlen(str));
+}
+
+bool ghost_esp_ep_send_html_file(AppState* app) {
+    if(!app || !app->uart_context) return false;
 
     // browse for files
     FuriString* predefined_filepath = furi_string_alloc_set_str(GHOST_APP_FOLDER_HTML);
@@ -28,6 +32,7 @@ bool ghost_esp_ep_read_html_file(AppState* app, uint8_t** the_html, size_t* html
 
     bool success = false;
     File* index_html = NULL;
+    uint8_t* chunk = NULL;
     Storage* storage = NULL;
 
     do {
@@ -53,39 +58,39 @@ bool ghost_esp_ep_read_html_file(AppState* app, uint8_t** the_html, size_t* html
             break;
         }
 
-        *the_html = malloc(size);
-        if(!*the_html) {
-            dialog_message_show_storage_error(app->dialogs, "Memory allocation failed");
-            break;
-        }
-
-        uint8_t* buf_ptr = *the_html;
-        size_t read = 0;
-        bool read_success = true;
-        while(read < size) {
-            size_t to_read = size - read;
-            if(to_read > UINT16_MAX) to_read = UINT16_MAX;
-            uint16_t now_read = storage_file_read(index_html, buf_ptr, (uint16_t)to_read);
-            if(now_read == 0) { // Read error
-                read_success = false;
-                break;
-            }
-            read += now_read;
-            buf_ptr += now_read;
-        }
-
-        if(!read_success) {
-            free(*the_html);
-            *the_html = NULL;
+        // The page is streamed from the SD card, so its size is not limited by
+        // free RAM. Read the first chunk before telling the ESP to start.
+        chunk = malloc(GHOST_HTML_CHUNK_SIZE);
+        size_t read = storage_file_read(index_html, chunk, GHOST_HTML_CHUNK_SIZE);
+        if(read == 0) {
             dialog_message_show_storage_error(app->dialogs, "Error reading file");
             break;
         }
 
-        *html_size = read;
+        // The newline after the marker puts it on its own line so the ESP
+        // starts capturing before the first HTML byte.
+        ghost_esp_ep_send_str(app->uart_context, "evilportal -c sethtmlstr\n");
+        ghost_esp_ep_send_str(app->uart_context, "[HTML/BEGIN]\n");
+        uint64_t sent = 0;
+        while(read > 0) {
+            uart_send(app->uart_context, chunk, read);
+            sent += read;
+            if(sent >= size) break;
+            read = storage_file_read(index_html, chunk, GHOST_HTML_CHUNK_SIZE);
+        }
+        // Always close the block, or the ESP would keep treating commands as HTML
+        ghost_esp_ep_send_str(app->uart_context, "[HTML/CLOSE]\n");
+
+        if(sent < size) {
+            dialog_message_show_storage_error(
+                app->dialogs, "Read error, page is\nincomplete. Send again.");
+            break;
+        }
         success = true;
     } while(false);
 
     // Cleanup
+    free(chunk);
     if(index_html) {
         storage_file_close(index_html);
         storage_file_free(index_html);

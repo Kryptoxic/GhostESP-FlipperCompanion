@@ -2,6 +2,7 @@
 #include <furi.h>
 #include <stdlib.h>
 #include <string.h>
+#include "app_log.h"
 
 typedef struct {
     char* filename;

@@ -1,6 +1,7 @@
 #include "confirmation_view.h"
 #include <gui/elements.h>
 #include <furi.h>
+#include "app_log.h"
 
 struct ConfirmationView {
     View* view;

@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include "app_log.h"
 
 char* sequential_file_resolve_path(
     Storage* storage,

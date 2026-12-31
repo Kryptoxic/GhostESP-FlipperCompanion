@@ -5,6 +5,7 @@
 #include "settings_def.h"
 #include "settings_ui.h"
 #include "uart_utils.h"
+#include "app_log.h"
 
 void on_rgb_mode_changed(VariableItem* item) {
     AppState* app = variable_item_get_context(item);

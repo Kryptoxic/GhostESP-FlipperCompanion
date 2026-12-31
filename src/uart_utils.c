@@ -6,10 +6,14 @@
 #include <gui/modules/text_box.h>
 #include <furi_hal_serial.h>
 #include <storage/storage.h>
+#include "app_log.h"
 
 uint32_t g_uart_rx_session_bytes = 0;
 bool g_uart_rx_session_started = false;
 uint32_t g_uart_callback_count = 0;
+#if GHOST_ESP_DEBUG
+static size_t rx_queue_peak = 0;
+#endif
 
 #define WORKER_ALL_RX_EVENTS   (WorkerEvtStop | WorkerEvtRxDone)
 #define PCAP_WRITE_CHUNK_SIZE  1024
@@ -323,6 +327,10 @@ static void uart_route_output(UartFrameType type, const uint8_t* data, size_t le
 static void uart_drain_input(UartContext* uart) {
     uint8_t input[128];
     size_t len;
+#if GHOST_ESP_DEBUG
+    size_t queued = furi_stream_buffer_bytes_available(uart->rx_stream);
+    if(queued > rx_queue_peak) rx_queue_peak = queued;
+#endif
     while((len = furi_stream_buffer_receive(uart->rx_stream, input, sizeof(input), 0)) != 0) {
         uart_framing_feed(&uart->framing, input, len, uart_route_output, uart);
     }
@@ -482,6 +490,14 @@ void uart_free(UartContext* uart) {
     // Stop the worker thread
     if(uart->rx_thread) {
         FURI_LOG_I("UART", "Stopping worker thread...");
+#if GHOST_ESP_DEBUG
+        FURI_LOG_I(
+            "Memory",
+            "Worker stack never used: %lu bytes; UART queue peak: %zu of %d",
+            furi_thread_get_stack_space(furi_thread_get_id(uart->rx_thread)),
+            rx_queue_peak,
+            UART_RX_QUEUE_SIZE);
+#endif
         // Signal thread to stop
         furi_thread_flags_set(furi_thread_get_id(uart->rx_thread), WorkerEvtStop);
         // Wait for thread to finish with a timeout
