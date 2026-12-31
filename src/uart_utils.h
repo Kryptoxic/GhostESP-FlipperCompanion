@@ -24,7 +24,7 @@
 
 #define BAUDRATE (115200)
 
-#define TEXT_BOX_STORE_SIZE           (12 * 1024) // Preserve the original terminal history
+#define TEXT_BOX_STORE_SIZE           (8 * 1024) // On-screen history; the SD log keeps everything
 #define UART_RX_QUEUE_SIZE            4096
 #define UART_WRITE_BUFFER_SIZE        512
 #define GHOST_ESP_APP_FOLDER          "/ext/apps_data/ghost_esp"

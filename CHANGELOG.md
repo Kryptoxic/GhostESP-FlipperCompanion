@@ -4,6 +4,7 @@
 
 - Reduced RAM use by compiling out info and debug logs; set `GHOST_ESP_DEBUG` in `src/app_log.h` to restore them.
 - Evil Portal HTML is streamed from the SD card, so page size is no longer limited by free RAM.
+- Reduced on-screen log history from 12 KB to 8 KB; the full log is still saved to the SD card.
 
 ## v1.9.1
 
